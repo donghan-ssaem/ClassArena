@@ -509,12 +509,17 @@ io.on('connection', (socket) => {
     if (!me) return ack(cb, { ok: false });
     const { room, p } = me; const z = room.quiz; const t = now();
     if (room.phase !== 'quiz_open' || !z || (d && +d.n !== z.idx + 1)) return ack(cb, { ok: false, closed: true });
-    if (z.oneWin && hasWon(z, p)) return ack(cb, { ok: false, already: true });
     if (t < p.quizLock) return ack(cb, { ok: false, locked: p.quizLock - t });
     const q = z.questions[z.idx];
     const correct = q.type === 'choice'
       ? parseInt(d && d.choice, 10) === q.answerIdx
       : q.accepts.includes(sheet.norm(String((d && d.text) || '').slice(0, 60)));
+    // 이미 1등 정답을 한 번 맞힌 사람: 연습 모드 — 맞았는지만 본인에게 알려 주고, 문제는 끝내지 않음
+    if (z.oneWin && hasWon(z, p)) {
+      if (correct) return ack(cb, { ok: true, correct: true, practice: true });
+      p.quizLock = t + LOCK_MS;
+      return ack(cb, { ok: true, correct: false, lock: LOCK_MS, practice: true });
+    }
     z.attempts++;
     if (correct) {
       // 서버는 답을 하나씩 차례로 처리하므로 첫 정답자는 반드시 한 명만 나온다
