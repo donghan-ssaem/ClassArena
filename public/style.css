@@ -60,8 +60,8 @@ td.pts{color:var(--red);font-weight:900}
 .rules li:nth-child(2)::before{content:"♣";color:var(--green)}
 .rules li:nth-child(3)::before{content:"♦";color:var(--red)}
 
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--cream);border-radius:14px;padding:12px 20px;z-index:100;font-weight:700;max-width:90vw;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-#conn{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:10px;padding:6px 12px;z-index:100;font-size:.9rem;font-weight:700}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--cream);border-radius:14px;padding:12px 20px;z-index:100;font-weight:700;max-width:90vw;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#conn{pointer-events:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:10px;padding:6px 12px;z-index:100;font-size:.9rem;font-weight:700}
 
 @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}

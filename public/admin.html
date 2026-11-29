@@ -107,7 +107,7 @@
             <div style="flex:1;display:flex;flex-direction:column;gap:8px">
               <h3>📝 <span id="quizName">퀴즈</span></h3>
               <div class="sub" id="quizInfo">구글 시트에서 문제를 먼저 불러오세요 · 누적 점수와 별개</div>
-              <label class="row" style="font-size:.85rem;gap:6px;cursor:pointer"><input type="checkbox" id="chkOneWin" checked style="width:auto"> 한 번 맞힌 분은 다음 문제부터 구경 (정답자 고르게 뽑기)</label>
+              <label class="row" style="font-size:.85rem;gap:6px;cursor:pointer"><input type="checkbox" id="chkOneWin" checked style="width:auto"> 한 번 맞힌 분은 다음 문제부터 연습 모드 (맞혀도 정답자로 안 뽑힘)</label>
               <div class="row"><button class="btn" id="btnQuizLoad">문제 불러오기</button><button class="btn primary" id="btnQuizGo" disabled>퀴즈 시작</button></div>
             </div>
           </div>
@@ -558,7 +558,7 @@
   let quizOneWin = true;
   function showQuizReady() {
     $('qrTitle').textContent = `📝 ${quizTitle}`; $('qrSub').textContent = `모두 ${quizTotal}문제`;
-    $('qrRule3').textContent = quizOneWin ? '틀리면 1.5초 쉬었다가 다시 도전 · 한 번 맞힌 분은 다음 문제부터 구경' : '틀리면 1.5초 쉬었다가 다시 도전';
+    $('qrRule3').textContent = quizOneWin ? '틀리면 1.5초 쉬었다가 다시 도전 · 한 번 맞힌 분은 다음 문제부터 연습 모드 (맞혀도 정답자로 안 뽑힘)' : '틀리면 1.5초 쉬었다가 다시 도전';
     show('vQuizReady');
   }
   async function quizNext() {
