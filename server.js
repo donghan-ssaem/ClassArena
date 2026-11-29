@@ -86,9 +86,27 @@ function rankList(items, cmp) {
 }
 const pointsFor = (rank) => Math.max(1, 51 - rank); // 1등 50점, n등 51-n점 (51등 이하 1점)
 
+// 누적 순위: 점수가 같으면 1등 횟수 → 2등 횟수 → 3등 횟수 … → 마지막 판 등수 순서로 가림
+function rankCounts(p) {
+  const c = {};
+  for (const v of Object.values(p.rk || {})) if (v != null) c[v] = (c[v] || 0) + 1;
+  return c;
+}
+function totalCompare(room) {
+  const last = room.rounds.length;
+  const cache = new Map();
+  const cnt = (p) => { if (!cache.has(p.id)) cache.set(p.id, rankCounts(p)); return cache.get(p.id); };
+  return (a, b) => {
+    if (b.total !== a.total) return b.total - a.total;
+    const ca = cnt(a), cb = cnt(b);
+    for (let k = 1; k <= HARD_MAX; k++) { const d = (cb[k] || 0) - (ca[k] || 0); if (d) return d; }
+    const ra = a.rk && a.rk[last] != null ? a.rk[last] : 1e9, rb = b.rk && b.rk[last] != null ? b.rk[last] : 1e9;
+    return ra - rb;
+  };
+}
 function totalRanking(room) {
-  return rankList([...room.players.values()], (a, b) => b.total - a.total)
-    .map(({ item: p, rank }) => ({ rank, id: p.id, name: p.name, total: p.total, connected: p.connected }));
+  return rankList([...room.players.values()], totalCompare(room))
+    .map(({ item: p, rank }) => ({ rank, id: p.id, name: p.name, total: p.total, connected: p.connected, firsts: rankCounts(p)[1] || 0 }));
 }
 function scoresPayload(room) {
   return { rounds: room.rounds, players: totalRanking(room).map((r) => ({ ...r, pts: room.players.get(r.id).pts })) };
@@ -97,7 +115,7 @@ function scoresPayload(room) {
 /* ---- 스냅샷 (새로고침·재접속 시 현재 화면 복원) ---- */
 function miniInfo(room) {
   const m = room.mini, G = MINIGAMES[m.game];
-  return { game: m.game, title: G.title, icon: G.icon, rules: G.rules, cfg: m.cfg, phoneOnly: !!G.phoneOnly };
+  return { game: m.game, title: G.title, icon: G.icon, rules: G.rules, kb: G.kb || '', cfg: m.cfg, phoneOnly: !!G.phoneOnly };
 }
 function quizQuestionPublic(room) {
   const z = room.quiz; const q = z.questions[z.idx];
@@ -241,13 +259,13 @@ function endMini(room) {
   const rows = [];
   for (const { item: p, rank } of ranked) {
     const pts = pointsFor(rank);
-    p.total += pts; p.pts[n] = pts;
+    p.total += pts; p.pts[n] = pts; p.rk[n] = rank;
     rows.push({ rank, id: p.id, name: p.name, record: G.record(p.g, m.cfg), points: pts });
   }
   for (const p of ps) {
     if (G.participated(p.g)) continue;
-    if (p.g.spectate) { p.pts[n] = null; rows.push({ rank: null, id: p.id, name: p.name, record: '구경 (크롬북)', points: null, spectate: true }); }
-    else { p.pts[n] = 0; rows.push({ rank: null, id: p.id, name: p.name, record: '참여 안 함', points: 0 }); }
+    if (p.g.spectate) { p.pts[n] = null; p.rk[n] = null; rows.push({ rank: null, id: p.id, name: p.name, record: '구경 (크롬북)', points: null, spectate: true }); }
+    else { p.pts[n] = 0; p.rk[n] = null; rows.push({ rank: null, id: p.id, name: p.name, record: '참여 안 함', points: 0 }); }
   }
   const trMap = new Map(totalRanking(room).map((x) => [x.id, x.rank]));
   const resultFor = {};
@@ -385,7 +403,7 @@ io.on('connection', (socket) => {
   hostOn('host:resetScores', (room, _d, cb) => {
     if (room.phase !== 'lobby') return ack(cb, { ok: false, error: '대기 화면에서만 초기화할 수 있어요.' });
     room.rounds = [];
-    for (const p of room.players.values()) { p.total = 0; p.pts = {}; }
+    for (const p of room.players.values()) { p.total = 0; p.pts = {}; p.rk = {}; }
     io.to(P(room)).emit('score:reset');
     ack(cb, { ok: true, scores: scoresPayload(room) });
   });
@@ -452,7 +470,7 @@ io.on('connection', (socket) => {
       if (!name) return ack(cb, { ok: false, error: '이름을 입력해 주세요.' });
       const taken = new Set([...room.players.values()].map((x) => x.name));
       if (taken.has(name)) { let k = 2; while (taken.has(`${name}(${k})`)) k++; name = `${name}(${k})`; }
-      p = { id: rid(8), name, hue: Math.floor(Math.random() * 360), socketId: null, connected: false, total: 0, pts: {}, g: null, quizLock: 0 };
+      p = { id: rid(8), name, hue: Math.floor(Math.random() * 360), socketId: null, connected: false, total: 0, pts: {}, rk: {}, g: null, quizLock: 0 };
       room.players.set(p.id, p);
     }
     if (!p.g && room.mini) p.g = MINIGAMES[room.mini.game].init();
@@ -523,4 +541,4 @@ process.on('unhandledRejection', (e) => console.error('unhandledRejection', e));
 process.on('uncaughtException', (e) => console.error('uncaughtException', e));
 server.on('error', (e) => { console.error('서버 시작 실패:', e.message); process.exit(1); });
 if (require.main === module) server.listen(PORT, () => console.log(`ClassArena listening on :${PORT}`));
-module.exports = { server, io, rooms };
+module.exports = { server, io, rooms, totalRanking };
