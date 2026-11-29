@@ -11,7 +11,8 @@
     };
   }
 
-  // 조커 잡기: [{t: 나오는 시각(ms), h: 칸 번호 0~8, d: 머무는 시간(ms)}]
+  // 조커 잡기: [{t: 나오는 시각(ms), h: 칸 번호 0~8, d: 머무는 시간(ms), x: 1이면 함정 카드(잭)}]
+  // 처음 4초가 지나면 4장 중 1장꼴로 잭이 섞여 나옴
   // 처음엔 느긋하게, 뒤로 갈수록 빨라짐. 후반에는 2~3장이 동시에 나오지만 보고 누를 수 있는 시간은 남김
   function jokerPattern(seed, totalMs) {
     const r = rng(seed);
@@ -28,7 +29,9 @@
         let h = Math.floor(r() * 9), tries = 0;
         while (busyUntil[h] > t && tries++ < 20) h = Math.floor(r() * 9);
         if (busyUntil[h] > t) continue;
-        list.push({ t: Math.round(t), h, d: stay });
+        const item = { t: Math.round(t), h, d: stay };
+        if (t > 4000 && r() < 0.25) item.x = 1; // 잭(J): 누르면 감점
+        list.push(item);
         busyUntil[h] = t + stay + 120;
       }
       t += (900 - 520 * Math.pow(p, 1.6)) * (0.8 + r() * 0.4);        // 간격 0.9초 → 마지막 0.38초

@@ -131,7 +131,7 @@
           </div>
           <div class="gcard">
             <div class="ic">🤡</div><h3>조커 잡기</h3>
-            <div class="sub">튀어나온 조커를 톡 · 30초</div>
+            <div class="sub">조커는 톡, 함정 잭은 피하기 · 30초</div>
             <div class="sp"></div>
             <button class="btn red" data-mini="joker">게임 준비</button>
           </div>
@@ -164,6 +164,7 @@
     <img class="char bob" id="mrChar" style="height:160px" alt="">
     <h1 class="title-xl" id="mrTitle"></h1>
     <ul class="rules" id="mrRules"></ul>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--ink-sub)" id="mrKb"></div>
     <div class="muted" style="font-size:1.15rem" id="mrFoot">모두 설명을 읽었으면 시작하세요 · 시작하면 3초 카운트다운</div>
     <div class="row" style="margin-top:14px">
       <button class="btn" id="btnMiniCancel">↩ 취소</button>
@@ -215,6 +216,7 @@
       <li>가장 먼저 맞힌 한 사람만 정답자로 뽑혀요</li>
       <li id="qrRule3">틀리면 1.5초 쉬었다가 다시 도전</li>
     </ul>
+    <div style="font-size:1.1rem;font-weight:700;color:var(--ink-sub)">💻 크롬북: 보기를 클릭하거나, 정답을 입력하고 Enter</div>
     <div class="row"><button class="btn" id="btnQuizAbort">↩ 취소</button><button class="btn primary big" id="btnQuizFirst">첫 문제 공개 (Space)</button></div>
   </div>
 </section>
@@ -261,6 +263,7 @@
       <div class="row"><button class="btn" id="btnTtCsv">📥 CSV 저장</button><button class="btn primary" id="btnTtBack">돌아가기</button></div>
     </div>
     <div class="podium" id="ttPodium"></div>
+    <div class="muted" style="text-align:center;margin:-6px 0 10px">누적 점수가 같으면 1등 횟수 → 2등 횟수 → … → 마지막 판 등수 순서로 순위를 정해요</div>
     <div class="tablewrap"><table id="ttTable"></table></div>
   </div>
 </section>
@@ -396,6 +399,7 @@
     $('mrTitle').textContent = `${mini.icon || ''} ${mini.title}`;
     const ul = $('mrRules'); ul.innerHTML = '';
     mini.rules.forEach((t) => ul.appendChild(el('li', null, t)));
+    $('mrKb').textContent = mini.kb ? '💻 ' + mini.kb : '';
     $('mrFoot').textContent = mini.game === 'dice'
       ? '폰으로 참가한 사람은 [센서 켜기]를 누르고 흔들어서 시험해 보세요 · 크롬북은 이번 판 구경(점수 없음)'
       : '모두 설명을 읽었으면 시작하세요 · 시작하면 3초 카운트다운';
@@ -632,10 +636,10 @@
     $('ttTitle').textContent = isFinal ? '🎉 최종 결과' : '🏆 누적 순위';
     podium($('ttPodium'), scores.players, (p) => `${p.total}점`);
     const t = $('ttTable'); t.innerHTML = '';
-    const h = el('tr'); ['등수', '이름', '누적 점수', ...scores.rounds.map((r) => `${r.n}. ${r.title}`)].forEach((x) => h.appendChild(el('th', null, x))); t.appendChild(h);
+    const h = el('tr'); ['등수', '이름', '누적 점수', '1등 횟수', ...scores.rounds.map((r) => `${r.n}. ${r.title}`)].forEach((x) => h.appendChild(el('th', null, x))); t.appendChild(h);
     scores.players.forEach((p) => {
       const tr = el('tr');
-      [p.rank, p.name, p.total, ...scores.rounds.map((r) => ptsText(p, r))].forEach((v, i) => tr.appendChild(el('td', i === 2 ? 'pts' : null, v)));
+      [p.rank, p.name, p.total, p.firsts || 0, ...scores.rounds.map((r) => ptsText(p, r))].forEach((v, i) => tr.appendChild(el('td', i === 2 ? 'pts' : null, v)));
       t.appendChild(tr);
     });
     show('vTotal');
@@ -652,8 +656,8 @@
   });
   $('btnTtBack').addEventListener('click', () => { if (phase === 'final') toLobby(); else show(backView); });
   $('btnTtCsv').addEventListener('click', () => {
-    const rows = [['등수', '이름', '누적 점수', ...scores.rounds.map((r) => `${r.n}. ${r.title}`)]];
-    scores.players.forEach((p) => rows.push([p.rank, p.name, p.total, ...scores.rounds.map((r) => ptsText(p, r))]));
+    const rows = [['등수', '이름', '누적 점수', '1등 횟수', ...scores.rounds.map((r) => `${r.n}. ${r.title}`)]];
+    scores.players.forEach((p) => rows.push([p.rank, p.name, p.total, p.firsts || 0, ...scores.rounds.map((r) => ptsText(p, r))]));
     CA.downloadCSV(rows, `누적순위_${new Date().toISOString().slice(0, 10)}.csv`);
   });
 })();
